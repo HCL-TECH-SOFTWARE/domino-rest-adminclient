@@ -245,6 +245,12 @@ export default class DefaultCard extends KeepElement {
   ];
 
   @property({ type: Boolean }) accessor status = false;
+
+  /**
+   * Tooltip and accessible name for the status dot. Empty falls back to "Active"/"Inactive";
+   * set it when the dot needs to say why it is red.
+   */
+  @property({ attribute: false }) accessor statusLabel = '';
   @property({ type: String }) accessor icon = '';
   @property({ type: String }) accessor title = '';
   @property({ type: String }) accessor subtitle = '';
@@ -270,13 +276,15 @@ export default class DefaultCard extends KeepElement {
 
   render() {
     const openLabel = this.subtitle ? `${this.title}, ${this.subtitle}` : this.title;
+    const statusLabel = this.statusLabel || (this.status ? 'Active' : 'Inactive');
     return html`
         <wa-card>
             <section class="delete">
                 <div
                     class="status ${this.status ? 'active' : 'inactive'}"
                     role="img"
-                    aria-label=${this.status ? 'Active' : 'Inactive'}
+                    title=${statusLabel}
+                    aria-label=${statusLabel}
                 ></div>
             </section>
             <div
