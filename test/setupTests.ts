@@ -153,6 +153,16 @@ if (!Element.prototype.getAnimations) {
   };
 }
 
+// Nor does it implement `Element.animate()`. wa-tree-item collapses a branch through it, so a
+// test that collapsed an expanded branch (keep-scope-form re-seeding its schema tree) raised an
+// unhandled rejection from a timer. Web Awesome only reads `.finished`, so an animation that has
+// already finished is the truthful answer: nothing animates in jsdom.
+if (!Element.prototype.animate) {
+  Element.prototype.animate = function () {
+    return { finished: Promise.resolve(), cancel() {}, finish() {} } as unknown as Animation;
+  };
+}
+
 // jsdom implements neither of the deprecated execCommand APIs. monaco-editor's clipboard
 // contribution (clipboard/browser/clipboard.js) calls queryCommandSupported at MODULE
 // scope to decide whether to register its paste command, so merely importing anything

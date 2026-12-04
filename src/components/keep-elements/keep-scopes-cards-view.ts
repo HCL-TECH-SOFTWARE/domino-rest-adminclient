@@ -7,6 +7,7 @@
 import { html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { KeepElement } from './keep-element';
+import { StoreController } from '../../store/StoreController';
 import { appIconUri, loadAppIcons } from '../../services/app-icons';
 import './keep-default-card';
 import './keep-zero-results';
@@ -72,6 +73,30 @@ export default class ScopesCardsView extends KeepElement {
     void loadAppIcons().then(() => this.requestUpdate());
   }
 
+  private readonly databaseState = new StoreController(this, (state) => state.databases);
+
+  /**
+   * Whether the schema a scope points at exists in the schema list the server returned.
+   *
+   * Until that list has been pulled nothing can be judged, so every scope is given the benefit
+   * of the doubt rather than flashing red while the schemas load.
+   */
+  private schemaExists(scope: any): boolean {
+    const { databasePull, availableDatabases } = this.databaseState.value;
+    if (!databasePull) return true;
+    return (availableDatabases ?? []).some(
+      (db) => db.nsfpath === scope.nsfPath && (db.apinames ?? []).includes(scope.schemaName),
+    );
+  }
+
+  /** Tooltip for the dot: says why it is red when the scope's schema is missing. */
+  private statusLabel(scope: any): string {
+    const reasons: string[] = [];
+    if (!scope.isActive) reasons.push('Inactive');
+    if (!this.schemaExists(scope)) reasons.push(`Schema ${scope.schemaName} not found`);
+    return reasons.length > 0 ? reasons.join('. ') : 'Active';
+  }
+
   private openScope(scope: unknown) {
     this.emit<KeepScopeOpenDetail>('scope-open', { scope });
   }
@@ -85,7 +110,8 @@ export default class ScopesCardsView extends KeepElement {
           ? (databases as any[]).map(
               (database: any) => html`
                 <keep-default-card
-                  .status=${database.isActive}
+                  .status=${database.isActive && this.schemaExists(database)}
+                  .statusLabel=${this.statusLabel(database)}
                   .icon=${appIconUri(database.iconName)}
                   .title=${database.apiName}
                   .subtitle=${`${database.schemaName} (${database.nsfPath})`}

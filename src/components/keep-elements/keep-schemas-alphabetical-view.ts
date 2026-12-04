@@ -85,6 +85,8 @@ export default class SchemasAlphabeticalView extends KeepElement {
         display: flex;
         flex-direction: row;
         justify-content: center;
+        /* breathing room between the letter strip and the horizontal rule below it */
+        padding-bottom: 12px;
       }
 
       .all-rows {
@@ -101,7 +103,7 @@ export default class SchemasAlphabeticalView extends KeepElement {
       }
 
       .each-letter {
-        padding: 0 10px;
+        padding: 0 13px;
         font-size: 20px;
         color: var(--wa-color-text-normal);
         cursor: pointer;
