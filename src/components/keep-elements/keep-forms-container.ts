@@ -771,7 +771,7 @@ export default class FormsContainer extends KeepElement {
 
       if (!apiData) return;
 
-      this.nsfForms = apiData.forms.map((form: any) => form['@name']);
+      this.nsfForms = (apiData.forms ?? []).map((form: any) => form['@name']);
       this.db.dispatch(addNsfDesign(this.nsfPathDecode, apiData));
 
       // Get list of configured forms

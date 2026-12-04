@@ -289,6 +289,11 @@ export default class ScopeForm extends KeepElement {
       min-width: 85px;
     }
 
+    /* The scope's schema is not on this server: the name itself turns red too. */
+    .path-row.missing {
+      color: var(--keep-color-danger-text);
+    }
+
     /* Was the small-text utility, plus the primary text colour on the icon caption. */
     .field-label {
       display: block;
@@ -422,6 +427,9 @@ export default class ScopeForm extends KeepElement {
   /** Which mode that seed was for, so an Add straight after an Edit re-seeds. */
   private seededIsEdit: boolean | undefined;
 
+  /** Incremented on every seed; the schema tree re-syncs its expansion/selection on change. */
+  private seedCount = 0;
+
   /** Previous drawer flag, so the seed sees the edge rather than the level. */
   private wasOpen = false;
 
@@ -480,6 +488,9 @@ export default class ScopeForm extends KeepElement {
     this.form.reset();
     this.form.setValues(seedValues(this.database, this.isEdit));
     this.dirty = false;
+    // Tells the schema tree to collapse and re-select: the tree keeps its own expanded and
+    // selected state, which the form reset above does not reach.
+    this.seedCount += 1;
   }
 
   /**
@@ -617,6 +628,25 @@ export default class ScopeForm extends KeepElement {
       .filter((data) => data.apinames.length > 0);
   }
 
+  /**
+   * Why the scope's schema cannot be used here, or '' when it can (or cannot be judged yet).
+   *
+   * A blank Server field means this server, so a missing schema is simply unavailable. With a
+   * Server named, the scope may legitimately point at a schema that lives elsewhere, so the
+   * message says the schema is missing from the *current* server rather than nonexistent.
+   * Nothing is judged until the schema list has been pulled.
+   */
+  private schemaMissingMessage(values: ScopeFormValues): string {
+    if (!values.schemaName) return '';
+    const { databasePull, availableDatabases } = this.db.value;
+    if (!databasePull) return '';
+    const found = (availableDatabases ?? []).some(
+      (db) => db.nsfpath === values.nsfPath && (db.apinames ?? []).includes(values.schemaName),
+    );
+    if (found) return '';
+    return values.server.trim() ? 'Schema not available on the current server' : 'Schema not available.';
+  }
+
   /** The display gate is `touched && errors`, so a field the user has not reached stays quiet. */
   private renderError(path: keyof ScopeFormValues) {
     const message = this.form.touched[path] ? this.form.errors[path] : undefined;
@@ -631,6 +661,7 @@ export default class ScopeForm extends KeepElement {
     const { dbError, dbErrorMessage } = this.db.value;
     const { values } = this.form;
     const editing = this.isEdit;
+    const missingMessage = this.schemaMissingMessage(values);
     return html`
       <div class="file-structure">
         <span class="available-databases-text">Available Schema</span>
@@ -645,6 +676,9 @@ export default class ScopeForm extends KeepElement {
         <div class="search-results">
           <keep-schema-contents-tree
             .contents=${this.visibleDatabases}
+            .selectedNsfPath=${values.nsfPath}
+            .selectedSchema=${values.schemaName}
+            .syncKey=${this.seedCount}
             @schema-select=${(e: CustomEvent<KeepSchemaSelectDetail>) =>
               this.handleSchemaSelect(e)}
           ></keep-schema-contents-tree>
@@ -673,10 +707,13 @@ export default class ScopeForm extends KeepElement {
           </span>
         </div>
         <div class="input-container">
-          <span class="path-row truncate">
+          <span class="path-row truncate ${missingMessage ? 'missing' : ''}">
             <span class="path-label">Schema:</span>
             <span>${values.schemaName}</span>
           </span>
+          ${missingMessage
+            ? html`<span class="field-error" role="alert">${missingMessage}</span>`
+            : nothing}
         </div>
         ${this.renderError('schemaName')}
 

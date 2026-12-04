@@ -106,7 +106,29 @@ export default class SchemaContentsTree extends KeepElement {
    */
   private readonly pulled = new StoreController(this, (state) => state.databases.databasePull);
 
+  /** Database path of the schema to show selected on the next sync. */
+  @property({ attribute: false }) accessor selectedNsfPath = '';
+
+  /** Schema name to show selected on the next sync. */
+  @property({ attribute: false }) accessor selectedSchema = '';
+
+  /** Bump to collapse the tree and re-apply the selection above (see `keep-tree`). */
+  @property({ attribute: false }) accessor syncKey = 0;
+
   private nodes: KeepTreeNode[] = [];
+
+  /** Id of the leaf matching the selected path + schema, or '' when none (or none yet). */
+  private get selectedId(): string {
+    if (!this.selectedNsfPath || !this.selectedSchema) return '';
+    for (const db of this.nodes) {
+      const leaf = db.children?.find((child) => {
+        const value = child.value as SchemaValue | undefined;
+        return value?.nsfpath === this.selectedNsfPath && value.api === this.selectedSchema;
+      });
+      if (leaf) return leaf.id;
+    }
+    return '';
+  }
 
   protected willUpdate(changed: PropertyValues): void {
     if (!changed.has('contents')) return;
@@ -149,6 +171,8 @@ export default class SchemaContentsTree extends KeepElement {
     return html`
       <keep-tree
         .nodes=${this.nodes}
+        .selectedId=${this.selectedId}
+        .syncKey=${this.syncKey}
         @item-select=${(e: CustomEvent<KeepTreeSelectDetail>) => this.handleItemSelect(e)}
       ></keep-tree>
       ${this.pulled.value
