@@ -145,6 +145,7 @@ import 'monaco-editor/editor/browser/coreCommands'; // cursor commands and their
 import 'monaco-editor/editor/common/standaloneStrings'; // localized strings for all of the above
 import 'monaco-editor/editor/contrib/suggest/browser/suggestController'; // the suggest widget itself — see the warning above
 import 'monaco-editor/editor/contrib/caretOperations/browser/caretOperations';
+import 'monaco-editor/editor/contrib/structuralDiff/common/structuralDiff.contribution';
 import 'monaco-editor/editor/contrib/dropOrPasteInto/browser/copyPasteContribution';
 import 'monaco-editor/editor/contrib/gotoSymbol/browser/goToCommands';
 import 'monaco-editor/editor/contrib/gotoError/browser/markerSelectionStatus';
